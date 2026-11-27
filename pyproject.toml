@@ -1,0 +1,56 @@
+[project]
+name = "nexus-a2a"
+version = "0.1.0"
+description = "NEXUS – Distributed multi-agent collaboration platform (A2A)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "NEXUS Team" }]
+
+# Runtime dependencies for Sprint 0 Day 1.
+# Keep this list intentional: every entry must earn its place.
+dependencies = [
+    # Official A2A protocol SDK + Starlette/SSE extras for the agent HTTP server.
+    # Docs: https://a2a-protocol.org/latest/sdk/python/
+    # Extra "http-server" pulls in starlette + sse-starlette (not FastAPI yet).
+    "a2a-sdk[http-server]>=1.0.0",
+
+    # ASGI process that actually listens on a TCP port and runs Starlette.
+    "uvicorn[standard]>=0.30.0",
+
+    # Load .env into process env (secrets stay out of source).
+    "python-dotenv>=1.0.0",
+
+    # Typed settings from environment variables (used by config/settings.py).
+    "pydantic-settings>=2.0.0",
+
+    # LiteLLM used only as the NVIDIA NIM client (nvidia_nim/ models).
+    # Day 1 Hello agent stays deterministic and does NOT call NIM in acceptance tests.
+    "litellm>=1.40.0",
+]
+
+[project.optional-dependencies]
+# Install with: uv sync --extra dev
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.28.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Flat package layout matching our Sprint 0 tree:
+# agents/, client/, config/ at the project root (no src/ yet).
+[tool.hatch.build.targets.wheel]
+packages = ["agents", "client", "config"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.uv]
+package = true
