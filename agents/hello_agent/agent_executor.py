@@ -63,36 +63,60 @@ class HelloWorldAgentExecutor(AgentExecutor):
             task = new_task_from_user_message(context.message)
             await event_queue.enqueue_event(task)
 
+        logger.info(
+            "execute start task_id=%s context_id=%s",
+            task.id,
+            task.context_id,
+        )
+
         updater = TaskUpdater(
             event_queue=event_queue,
             task_id=task.id,
             context_id=task.context_id,
         )
 
-        # 2) WORKING — client can observe progress (important for long tasks later).
-        await updater.update_status(
-            state=TaskState.TASK_STATE_WORKING,
-            message=new_text_message("Processing request..."),
-        )
-        logger.info("Task %s moved to WORKING", task.id)
+        try:
+            # 2) WORKING — client can observe progress (important for long tasks later).
+            await updater.update_status(
+                state=TaskState.TASK_STATE_WORKING,
+                message=new_text_message("Processing request..."),
+            )
+            logger.info("task_id=%s status=WORKING", task.id)
 
-        # 3) Extract plain text from Message Parts.
-        query = get_message_text(context.message)
-        result = await self.agent.invoke(user_request=query)
-        logger.info("Task %s agent result ready (%d chars)", task.id, len(result))
+            # 3) Extract plain text from Message Parts.
+            query = get_message_text(context.message)
+            logger.info(
+                "task_id=%s agent_execution_start input_chars=%d",
+                task.id,
+                len(query),
+            )
+            result = await self.agent.invoke(user_request=query)
+            logger.info(
+                "task_id=%s agent_execution_complete output_chars=%d",
+                task.id,
+                len(result),
+            )
 
-        # 4) Artifact — durable output of the task (not just a chat bubble).
-        await updater.add_artifact(
-            parts=[new_text_part(text=result, media_type="text/plain")],
-            name="hello_response",
-        )
+            # 4) Artifact — durable output of the task (not just a chat bubble).
+            await updater.add_artifact(
+                parts=[new_text_part(text=result, media_type="text/plain")],
+                name="hello_response",
+            )
+            logger.info("task_id=%s artifact=hello_response generated", task.id)
 
-        # 5) COMPLETED — terminal success state for this Day 1 flow.
-        await updater.update_status(
-            state=TaskState.TASK_STATE_COMPLETED,
-            message=new_text_message("Request is completed!"),
-        )
-        logger.info("Task %s completed", task.id)
+            # 5) COMPLETED — terminal success state for this Day 1 flow.
+            await updater.update_status(
+                state=TaskState.TASK_STATE_COMPLETED,
+                message=new_text_message("Request is completed!"),
+            )
+            logger.info("task_id=%s status=COMPLETED", task.id)
+        except Exception:
+            # Mark protocol task FAILED; do not leak internals to the client message.
+            logger.exception("task_id=%s agent_execution_failed", task.id)
+            await updater.failed(
+                message=new_text_message("Agent execution failed.")
+            )
+            return
 
     async def cancel(
         self,

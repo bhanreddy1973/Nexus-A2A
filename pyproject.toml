@@ -44,7 +44,7 @@ build-backend = "hatchling.build"
 # Flat package layout matching our Sprint 0 tree:
 # agents/, client/, config/ at the project root (no src/ yet).
 [tool.hatch.build.targets.wheel]
-packages = ["agents", "client", "config"]
+packages = ["agents", "client", "config", "services"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

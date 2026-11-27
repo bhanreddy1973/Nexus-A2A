@@ -109,9 +109,11 @@ def run(settings: Settings | None = None) -> None:
 
     app = create_app(cfg)
     logger.info(
-        "Starting NEXUS Hello World A2A server on http://%s:%s",
+        "server_startup host=%s port=%s agent_url=%s log_level=%s",
         cfg.nexus_host,
         cfg.nexus_port,
+        cfg.nexus_agent_url,
+        cfg.nexus_log_level,
     )
     # uvicorn owns the event loop; pass the ASGI app object directly.
     uvicorn.run(

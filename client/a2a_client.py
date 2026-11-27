@@ -76,8 +76,15 @@ async def discover_agent_card(base_url: str) -> AgentCard:
             httpx_client=httpx_client,
             base_url=base_url.rstrip("/"),
         )
+        logger.info("agent_card_discovery_start base_url=%s", base_url.rstrip("/"))
         card = await resolver.get_agent_card()
-        logger.info("Discovered agent card: %s v%s", card.name, card.version)
+        logger.info(
+            "agent_card_discovery_ok name=%s version=%s interfaces=%d skills=%d",
+            card.name,
+            card.version,
+            len(card.supported_interfaces),
+            len(card.skills),
+        )
         return card
 
 
@@ -153,14 +160,24 @@ async def send_text_message(
         print(f"Text: {text}")
         print()
 
+        logger.info("a2a_message_send_start streaming=%s", streaming)
         final_text = ""
         async for chunk in client.send_message(request):
             piece = extract_response_text(chunk)
             which = chunk.WhichOneof("payload")
-            logger.debug("Received stream chunk payload=%s", which)
+            if which == "task":
+                logger.info(
+                    "a2a_response payload=task task_id=%s context_id=%s state=%s",
+                    chunk.task.id,
+                    chunk.task.context_id,
+                    chunk.task.status.state,
+                )
+            else:
+                logger.debug("a2a_response payload=%s", which)
             if piece:
                 final_text = piece
 
+        logger.info("a2a_message_send_complete output_chars=%d", len(final_text))
         return final_text
     finally:
         await client.close()

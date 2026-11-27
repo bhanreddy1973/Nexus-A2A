@@ -140,6 +140,18 @@ Task states we use: `WORKING`, `COMPLETED` (cancel path exists for protocol prac
 - [x] Unit + integration tests (17 passed)  
 - [x] This document + README Windows instructions  
 
+## Protocol deep dive
+
+Annotated discovery + `message/send` payloads (captured from the live stack):
+[a2a-protocol.md](./a2a-protocol.md)
+
+## LiteLLM preparation (no live call on Day 1)
+
+- Protocol stays in `server` / `agent_executor` / `client`
+- Business logic stays in `agents/hello_agent/agent.py`
+- Future model calls go through `services/llm.py` (`NvidiaNimLiteLLMService`)
+- Settings enforce `nvidia_nim` only
+
 ## Explicitly out of scope (do not pull forward)
 
 Multi-agent orchestration, LangGraph, MCP, Postgres/Redis, auth, OpenTelemetry, Next.js, Kubernetes.
